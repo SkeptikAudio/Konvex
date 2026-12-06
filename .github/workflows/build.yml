@@ -1,0 +1,79 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # NEEDS_WEBVIEW2 TRUE (CMakeLists.txt) requires this SDK to be present
+      # locally — on a dev machine it's installed once via NuGet/PowerShell,
+      # here we just fetch the same NuGet package directly and point JUCE's
+      # FindWebView2.cmake at it via JUCE_WEBVIEW2_PACKAGE_LOCATION.
+      - name: Download WebView2 SDK
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP\webview2nuget\Microsoft.Web.WebView2.1.0.3485.44"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.3485.44" -OutFile "$env:RUNNER_TEMP\webview2.nupkg"
+          Expand-Archive -Path "$env:RUNNER_TEMP\webview2.nupkg" -DestinationPath $dest -Force
+          echo "WEBVIEW2_DIR=$env:RUNNER_TEMP\webview2nuget" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configure
+        # ${{ env.WEBVIEW2_DIR }} below is GitHub Actions expression
+        # syntax, not a skill template token — leave it exactly as-is.
+        run: cmake -B Build -DCMAKE_BUILD_TYPE=Release -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ env.WEBVIEW2_DIR }}"
+
+      - name: Build
+        run: cmake --build Build --config Release --parallel
+
+      - name: Run DSP regression tests
+        run: ctest --test-dir Build -C Release --output-on-failure
+
+      # The AGPLv3 and third-party licences must travel with every copy of the
+      # plugin, so the download is the .vst3 plus the licence/install files.
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/Konvex | Out-Null
+          Copy-Item -Recurse Build/Konvex_artefacts/Release/VST3/Konvex.vst3 dist/Konvex/
+          Copy-Item LICENSE, THIRD_PARTY_NOTICES.txt, INSTALL.md, README.md dist/Konvex/
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v6
+        with:
+          name: Konvex-Windows-VST3
+          path: dist/Konvex/
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Universal binary (Intel + Apple Silicon) so one build covers every
+      # tester regardless of which Mac they're on.
+      - name: Configure
+        run: cmake -B Build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+
+      - name: Build
+        run: cmake --build Build --config Release --parallel
+
+      - name: Run DSP regression tests
+        run: ctest --test-dir Build -C Release --output-on-failure
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v6
+        with:
+          name: Konvex-macOS-VST3
+          path: Build/Konvex_artefacts/Release/VST3/
+
+      - name: Upload AU
+        uses: actions/upload-artifact@v6
+        with:
+          name: Konvex-macOS-AU
+          path: Build/Konvex_artefacts/Release/AU/
