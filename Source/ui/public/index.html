@@ -189,6 +189,10 @@ function fitToViewport(){
 // any mouse/touch/pen press turns it off again. Space/Enter/arrows do NOT turn it on.
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('kbd-nav');},true);
 document.addEventListener('pointerdown',()=>document.body.classList.remove('kbd-nav'),true);
+// No browser context menu anywhere in the plugin ("Save image as" on the
+// canvases, "Reload" etc. elsewhere). Text fields keep it for copy/paste.
+// Knobs add their own contextmenu handler: right-click resets to default.
+document.addEventListener('contextmenu',e=>{if(!(e.target instanceof HTMLInputElement))e.preventDefault();});
 const PURPLE=[142,0,159];
 let mode='direct';
 let bypassed=false;

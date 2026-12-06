@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.22)
-project(Konvex VERSION 1.0.0)
+project(Konvex VERSION 1.0.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -142,6 +142,9 @@ add_test(NAME AudioProcessingTests COMMAND KonvexAudioTests)
 find_program(KONVEX_NODE node)
 if(KONVEX_NODE)
     add_test(NAME GuiFitCheck COMMAND ${KONVEX_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/Tests/gui_fit_check.js)
+    # Knob mouse rules: double-click types a value, right-click resets, no browser
+    # context menu (see Tests/knob_mouse_check.js). Needs Edge.
+    add_test(NAME KnobMouseCheck COMMAND ${KONVEX_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/Tests/knob_mouse_check.js)
 endif()
 
 # End-to-end smoke test of the real editor + real WebView2 + the GUI embedded in
