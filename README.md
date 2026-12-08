@@ -1,8 +1,7 @@
 # Konvex
 
-**Free, open source harmonic exciter by Skeptik Audio.**
-Makes a mix louder and fuller without a limiter: it reshapes the waveform so
-quieter detail comes up and peaks get denser.
+**Free, open source harmonic exciter/waveshaper by Skeptik Audio.**
+Makes your sounds louder and fuller by introducing harmonics while staying transparant: it reshapes the waveform adding density.
 
 ![Konvex](Artwork/Konvex-hires-screenshot.png)
 
