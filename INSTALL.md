@@ -1,10 +1,13 @@
 # Installing Konvex
 
-Konvex is a Windows plugin (64-bit **VST3**, for Windows 10 and 11). It is
-distributed as a plain `.zip` file — there's no installer. This guide walks
-through placing the plugin file in the right folder.
+Konvex runs on:
 
-*A Mac version is not available yet.*
+- **Windows 10 and 11** (64-bit): **VST3**
+- **macOS 11 (Big Sur) or newer**, Intel and Apple Silicon: **VST3** and
+  **AU** (Audio Unit, used by Logic Pro and GarageBand)
+
+It is distributed as a plain `.zip` file — there's no installer. This guide
+walks through placing the plugin files in the right folder.
 
 ## Windows
 
@@ -20,6 +23,41 @@ through placing the plugin file in the right folder.
    Plugins → Rescan or Verify).
 
 To uninstall, delete the `Konvex.vst3` folder from the same place.
+
+## macOS
+
+### Installer (recommended)
+
+1. Double-click `Konvex-<version>-macOS.pkg`.
+2. Konvex isn't signed by Apple yet, so the first time macOS says it can't
+   check the developer. Click **Done** (not "Move to Trash"), then open
+   **System Settings → Privacy & Security**, scroll down to the message about
+   Konvex and click **Open Anyway**. Confirm with your password.
+3. Click through the installer. It puts the VST3 and the Audio Unit (AU) in
+   `/Library/Audio/Plug-Ins/` and refreshes the Mac's plug-in list. No
+   Terminal needed.
+4. Open your DAW and rescan plugins. In **Ableton Live**: **Settings →
+   Plug-Ins**, turn on **Use Audio Units v2** and/or **Use VST3 Plug-In
+   System Folders**, then click **Rescan**. In **Logic Pro**, Konvex appears
+   under **Audio Units → SkeptikAudio** after Logic checks it at startup.
+
+To uninstall, delete `Konvex.vst3` from `/Library/Audio/Plug-Ins/VST3/` and
+`Konvex.component` from `/Library/Audio/Plug-Ins/Components/`.
+
+### Manual install (zip)
+
+1. Unzip `Konvex-<version>-macOS-VST3-AU.zip`. You'll see `Konvex.vst3` and
+   `Konvex.component`.
+2. In Finder, choose **Go → Go to Folder…**, type
+   `/Library/Audio/Plug-Ins/` and press Return.
+3. Copy `Konvex.vst3` into the **VST3** folder and `Konvex.component` into
+   the **Components** folder (confirm with your password).
+4. Open **Terminal** (Applications → Utilities), paste this, press Return and
+   type your password (it stays invisible while typing):
+   ```
+   sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Konvex.vst3 /Library/Audio/Plug-Ins/Components/Konvex.component; killall -9 AudioComponentRegistrar
+   ```
+5. Rescan in your DAW as in step 4 above.
 
 ## If something goes wrong
 
@@ -39,6 +77,13 @@ missing the Microsoft Edge WebView2 Runtime, which Konvex's interface runs
 on. Most up-to-date Windows 10/11 machines already have it. If not, install
 it free from Microsoft here, then reopen the plugin:
 https://go.microsoft.com/fwlink/p/?LinkId=2124703
+
+**Mac: Ableton says "This Audio Unit v2 plug-in could not be opened", or
+your DAW doesn't list Konvex.** Usually macOS is still blocking it. Make sure
+there's only one copy of Konvex (delete extra copies in Downloads or in
+`~/Library/Audio/Plug-Ins/`), install again with the `.pkg`, then quit and
+reopen the DAW. In Ableton, hold **Option** while clicking **Rescan** to
+force a full rescan.
 
 ## Still stuck?
 

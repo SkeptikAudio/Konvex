@@ -3,6 +3,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 cmake_minimum_required(VERSION 3.22)
+
+# Oldest macOS the Mac build runs on (Big Sur, the first with Apple Silicon).
+# Must be set before project(); without it the build only loads on the macOS
+# version of the machine that compiled it. Ignored on Windows.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+
 project(Konvex VERSION 1.0.1)
 
 set(CMAKE_CXX_STANDARD 17)

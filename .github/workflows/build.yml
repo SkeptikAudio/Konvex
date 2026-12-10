@@ -66,14 +66,101 @@ jobs:
       - name: Run DSP regression tests
         run: ctest --test-dir Build -C Release --output-on-failure
 
-      - name: Upload VST3
-        uses: actions/upload-artifact@v6
-        with:
-          name: Konvex-macOS-VST3
-          path: Build/Konvex_artefacts/Release/VST3/
+      # Ad-hoc signature on both bundles: Apple Silicon refuses to load
+      # unsigned code. This is not an Apple Developer ID signature, so macOS
+      # still asks the user once before running a downloaded copy.
+      - name: Sign (ad-hoc)
+        run: |
+          cd Build/Konvex_artefacts/Release
+          codesign --force --deep --sign - VST3/Konvex.vst3 AU/Konvex.component
+          codesign --verify --deep --strict VST3/Konvex.vst3 AU/Konvex.component
+          lipo -archs VST3/Konvex.vst3/Contents/MacOS/Konvex
+          vtool -show-build VST3/Konvex.vst3/Contents/MacOS/Konvex || true
 
-      - name: Upload AU
+      # Install exactly what users get, so the checks below test the real thing.
+      - name: Install plugins for validation
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/VST3 ~/Library/Audio/Plug-Ins/Components
+          cp -R Build/Konvex_artefacts/Release/VST3/Konvex.vst3 ~/Library/Audio/Plug-Ins/VST3/
+          cp -R Build/Konvex_artefacts/Release/AU/Konvex.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+
+      # Apple's own Audio Unit check: the same loading path Logic and Ableton
+      # use. Codes: aufx = effect, Knvx = PLUGIN_CODE, Skat = manufacturer.
+      - name: auval
+        timeout-minutes: 10
+        run: auval -v aufx Knvx Skat
+
+      # Loads both formats, runs audio at several sample rates and block
+      # sizes, and opens the editor. If the editor test ever hangs on the
+      # screenless runner, add --skip-gui-tests.
+      - name: pluginval
+        timeout-minutes: 20
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip
+          ditto -x -k pluginval.zip pluginval-app
+          PV=pluginval-app/pluginval.app/Contents/MacOS/pluginval
+          mkdir -p pluginval-logs
+          $PV --strictness-level 5 --timeout-ms 120000 --output-dir pluginval-logs --validate ~/Library/Audio/Plug-Ins/VST3/Konvex.vst3
+          $PV --strictness-level 5 --timeout-ms 120000 --output-dir pluginval-logs --validate ~/Library/Audio/Plug-Ins/Components/Konvex.component
+
+      - name: Upload pluginval logs
+        if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: Konvex-macOS-AU
-          path: Build/Konvex_artefacts/Release/AU/
+          name: Konvex-macOS-pluginval-logs
+          path: pluginval-logs/
+          if-no-files-found: ignore
+
+      # Two downloads from the same signed build:
+      # 1. Konvex-<ver>-macOS.pkg: the normal installer. Puts both formats in
+      #    /Library/Audio/Plug-Ins, refreshes the AU list, no Terminal needed.
+      #    Unsigned, so macOS asks once ("Open Anyway" in Privacy & Security).
+      # 2. Konvex-<ver>-macOS-VST3-AU.zip: manual install. ditto keeps file
+      #    permissions; upload-artifact's own zip drops the executable bit.
+      - name: Package
+        run: |
+          VERSION=$(grep -oE '^project\(Konvex VERSION [0-9.]+' CMakeLists.txt | awk '{print $3}')
+          REL=Build/Konvex_artefacts/Release
+
+          # zip
+          mkdir -p dist/Konvex
+          cp -R $REL/VST3/Konvex.vst3 $REL/AU/Konvex.component dist/Konvex/
+          cp LICENSE THIRD_PARTY_NOTICES.txt INSTALL.md README.md dist/Konvex/
+          ditto -c -k --keepParent dist/Konvex "dist/Konvex-${VERSION}-macOS-VST3-AU.zip"
+
+          # pkg
+          ROOT=pkgroot
+          mkdir -p $ROOT/Library/Audio/Plug-Ins/VST3 $ROOT/Library/Audio/Plug-Ins/Components pkgscripts
+          cp -R $REL/VST3/Konvex.vst3 $ROOT/Library/Audio/Plug-Ins/VST3/
+          cp -R $REL/AU/Konvex.component $ROOT/Library/Audio/Plug-Ins/Components/
+          printf '#!/bin/sh\n# Make macOS re-read its Audio Unit list.\nkillall -9 AudioComponentRegistrar >/dev/null 2>&1 || true\nexit 0\n' > pkgscripts/postinstall
+          chmod +x pkgscripts/postinstall
+          # Not relocatable: otherwise Installer "updates" any other Konvex
+          # copy it finds (e.g. one left in Downloads) instead of installing
+          # into the plug-in folders.
+          pkgbuild --analyze --root $ROOT components.plist
+          i=0
+          while /usr/libexec/PlistBuddy -c "Print :$i" components.plist >/dev/null 2>&1; do
+            /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" components.plist
+            i=$((i+1))
+          done
+          plutil -p components.plist
+          pkgbuild --root $ROOT --component-plist components.plist --scripts pkgscripts \
+            --identifier com.skeptikaudio.konvex --version "$VERSION" --install-location / konvex-component.pkg
+          productbuild --synthesize --package konvex-component.pkg distribution.xml
+          sed -i '' "s#<installer-gui-script minSpecVersion=\"[0-9]*\">#&<title>Konvex ${VERSION}</title>#" distribution.xml
+          productbuild --distribution distribution.xml --package-path . "dist/Konvex-${VERSION}-macOS.pkg"
+          pkgutil --payload-files "dist/Konvex-${VERSION}-macOS.pkg" | grep -E 'Konvex\.(vst3|component)$'
+
+      - name: Upload macOS installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: Konvex-macOS-pkg
+          path: dist/Konvex-*-macOS.pkg
+
+      - name: Upload macOS zip
+        uses: actions/upload-artifact@v6
+        with:
+          name: Konvex-macOS-VST3-AU
+          path: dist/Konvex-*-macOS-VST3-AU.zip

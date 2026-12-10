@@ -12,7 +12,7 @@ Makes your sounds louder and fuller by introducing harmonics, while staying tran
 - **Clip 0 dB** – hard ceiling at 0 dBFS
 - Fixed 4x oversampling (low latency, reported to your DAW), click-free bypass
 
-Format: **VST3, Windows 10/11 (64-bit)**. A macOS version is not available yet.
+Formats: **VST3** on Windows 10/11 (64-bit); **VST3 and AU** on macOS 11 or newer (Intel and Apple Silicon).
 
 ## Download and install
 
