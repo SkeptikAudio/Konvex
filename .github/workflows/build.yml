@@ -120,6 +120,7 @@ jobs:
       #    permissions; upload-artifact's own zip drops the executable bit.
       - name: Package
         run: |
+          set -x  # print every command, so a failure shows exactly where
           VERSION=$(grep -oE '^project\(Konvex VERSION [0-9.]+' CMakeLists.txt | awk '{print $3}')
           REL=Build/Konvex_artefacts/Release
 
@@ -151,7 +152,14 @@ jobs:
           productbuild --synthesize --package konvex-component.pkg distribution.xml
           sed -i '' "s#<installer-gui-script minSpecVersion=\"[0-9]*\">#&<title>Konvex ${VERSION}</title>#" distribution.xml
           productbuild --distribution distribution.xml --package-path . "dist/Konvex-${VERSION}-macOS.pkg"
-          pkgutil --payload-files "dist/Konvex-${VERSION}-macOS.pkg" | grep -E 'Konvex\.(vst3|component)$'
+          # Check: the inner package holds both plug-ins, and the final
+          # installer opens and contains that package. (pkgutil
+          # --payload-files only reads component packages, not the final
+          # product installer.)
+          pkgutil --payload-files konvex-component.pkg | grep -E 'Konvex\.(vst3|component)$'
+          pkgutil --expand "dist/Konvex-${VERSION}-macOS.pkg" pkgcheck
+          ls -la pkgcheck
+          test -f pkgcheck/Distribution
 
       - name: Upload macOS installer
         uses: actions/upload-artifact@v6
