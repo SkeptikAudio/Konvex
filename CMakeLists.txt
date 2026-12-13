@@ -9,7 +9,7 @@ cmake_minimum_required(VERSION 3.22)
 # version of the machine that compiled it. Ignored on Windows.
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-project(Konvex VERSION 1.0.1)
+project(Konvex VERSION 1.0.2)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -148,6 +148,9 @@ add_test(NAME AudioProcessingTests COMMAND KonvexAudioTests)
 find_program(KONVEX_NODE node)
 if(KONVEX_NODE)
     add_test(NAME GuiFitCheck COMMAND ${KONVEX_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/Tests/gui_fit_check.js)
+    # No text selection anywhere in the GUI (double-click, drag, Ctrl+A); only
+    # type-in boxes stay selectable (see Tests/text_select_check.js). Needs Edge.
+    add_test(NAME TextSelectCheck COMMAND ${KONVEX_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/Tests/text_select_check.js)
     # Knob mouse rules: double-click types a value, right-click resets, no browser
     # context menu (see Tests/knob_mouse_check.js). Needs Edge.
     add_test(NAME KnobMouseCheck COMMAND ${KONVEX_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/Tests/knob_mouse_check.js)

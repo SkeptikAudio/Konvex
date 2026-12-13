@@ -1,6 +1,12 @@
 <!-- Konvex - harmonic exciter by Skeptik Audio. Copyright (C) 2026 Skeptik Audio.
      SPDX-License-Identifier: AGPL-3.0-only. See LICENSE (no warranty). -->
 <style>
+/* No text selection anywhere in the plugin (no blue highlight on double-click,
+   drag or Ctrl+A). Only text boxes stay selectable, for typing values. */
+*,*::before,*::after{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none}
+
 /* Fonts are EMBEDDED (latin subsets, base64), not loaded from Google: no network request
    on every plugin open (privacy/GDPR, works fully offline) and identical text metrics on
    every machine. Inter (variable, 400-800) and JetBrains Mono (variable, 500-700) are both
