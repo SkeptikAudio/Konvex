@@ -5,6 +5,7 @@
 
 #include "PluginEditor.h"
 #include "BinaryData.h"
+#include "GuiScaleSetting.h"
 
 namespace
 {
@@ -80,6 +81,9 @@ KonvexEditor::KonvexEditor (KonvexProcessor& p)
                        { handleReportContentSize (args, std::move (complete)); })
                    .withNativeFunction ("setScale", [this] (const juce::Array<juce::var>& args, juce::WebBrowserComponent::NativeFunctionCompletion complete)
                        { handleSetScale (args, std::move (complete)); })
+                   // The remembered GUI size, available before the page's own scripts
+                   // run, so it opens at that size without a visible jump.
+                   .withInitialisationData ("guiScalePct", skeptik::guiscale::load ("Konvex"))
                    .withResourceProvider ([this] (const auto& url) { return getResource (url); }))
 {
    #if JUCE_WINDOWS
@@ -135,9 +139,9 @@ KonvexEditor::KonvexEditor (KonvexProcessor& p)
     // drag-to-resize gesture would just clip content. Locking min==max via
     // setResizeLimits goes through the actual VST3 size-constraint protocol,
     // so even a host offering its own resize gesture snaps right back.
-    setSize (baseWidth, baseHeight);
+    currentScalePct = skeptik::guiscale::load ("Konvex");
     setResizable (true, false);
-    setResizeLimits (baseWidth, baseHeight, baseWidth, baseHeight);
+    applyScaledWindowSize();
 
     startTimerHz (30);
 }
@@ -310,8 +314,9 @@ void KonvexEditor::handleSetScale (const juce::Array<juce::var>& args, juce::Web
 {
     if (! args.isEmpty())
     {
-        currentScalePct = juce::jlimit (50.0, 200.0, (double) args[0]);
+        currentScalePct = juce::jlimit (skeptik::guiscale::kMinPct, skeptik::guiscale::kMaxPct, (double) args[0]);
         applyScaledWindowSize();
+        skeptik::guiscale::save ("Konvex", currentScalePct);
     }
     complete ({});
 }

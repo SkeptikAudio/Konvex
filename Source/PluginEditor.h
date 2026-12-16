@@ -103,7 +103,8 @@ private:
     int targetWidth = baseWidth, targetHeight = baseHeight;
 
     // GUI scale chosen in the Settings menu (75-150%). baseWidth/baseHeight always stay the NATURAL
-    // (100%) window size; the actual window is base x this. Session-only, like Refrakt.
+    // (100%) window size; the actual window is base x this. Remembered per user
+    // (GuiScaleSetting.h): loaded in the constructor, saved by handleSetScale.
     double currentScalePct = 100.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KonvexEditor)

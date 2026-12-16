@@ -242,10 +242,14 @@ function toggleMenu(e){
 // Replaced with the real plugin version when the page is served by the plugin (PluginEditor.cpp getResource).
 const KONVEX_VERSION='%%KONVEX_VERSION%%';
 // GUI scale (Settings menu). Same 75-150% steps as Refrakt. The native side resizes the real plugin
-// window to (natural size x pct); fitToViewport() then scales the page to fill it. Session-only, like
-// Refrakt: reopening the plugin window starts at 100% again.
+// window to (natural size x pct); fitToViewport() then scales the page to fill it. Remembered:
+// the native side saves it and hands it back as initialisation data (GuiScaleSetting.h).
 const SCALE_STEPS=[75,100,125,150];
-let currentScalePct=100;
+let currentScalePct=(()=>{
+  const d=window.__JUCE__&&window.__JUCE__.initialisationData;
+  const pct=Number(d&&d.guiScalePct&&d.guiScalePct[0]);
+  return SCALE_STEPS.includes(pct)?pct:100;
+})();
 function applyScale(pct){
   currentScalePct=pct;
   fitToViewport();

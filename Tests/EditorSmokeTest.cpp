@@ -20,6 +20,7 @@
 // (they would share WebView2's profile folder).
 #include "../Source/PluginProcessor.h"
 #include "../Source/PluginEditor.h"
+#include "../Source/GuiScaleSetting.h"
 #include <cstdio>
 
 static void pump (int milliseconds)
@@ -32,6 +33,11 @@ static void pump (int milliseconds)
 int main()
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
+
+    // Settings go to a temporary folder: never read or change the user's own GUI size.
+    const auto settingsDir = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                 .getNonexistentChildFile ("konvex-smoke-settings", {});
+    skeptik::guiscale::folderOverride() = settingsDir;
 
     KonvexProcessor proc;
     proc.setPlayConfigDetails (2, 2, 44100.0, 512);
@@ -141,8 +147,36 @@ int main()
     }
     check (editor->getWidth() == baseW && editor->getHeight() == baseH, "back at 100%: window is exactly its original size");
 
+    // The GUI size is remembered: pick 150%, close the plugin window, open a new
+    // one. It must come back at 150%, window and page.
+    {
+        runScript ("applyScale(150)");
+        pump (1500);
+        editor->setVisible (false);
+        base.reset();
+
+        base.reset (proc.createEditor());
+        editor = dynamic_cast<KonvexEditor*> (base.get());
+        check (editor->getWidth() > baseW * 1.45, "reopened window starts at the remembered 150%");
+        editor->addToDesktop (0);
+        editor->setVisible (true);
+        const auto t0 = juce::Time::getMillisecondCounter();
+        while (! editor->hasReceivedSizeReport() && juce::Time::getMillisecondCounter() - t0 < 30000)
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+        pump (1500);
+        const auto v = queryFit();
+        const double vw = v["vw"], vh = v["vh"], right = v["right"], bottom = v["bottom"], fit = v["fit"];
+        std::printf ("reopened: window %dx%d, page viewport %.0fx%.0f, drawn to %.1fx%.1f, fit %.4f\n",
+                     editor->getWidth(), editor->getHeight(), vw, vh, right, bottom, fit);
+        check (fit > 1.49 && fit < 1.502, "reopened GUI is drawn at 150%");
+        check (right <= vw + 0.5 && bottom <= vh + 0.5, "reopened GUI fits its window (nothing cropped)");
+        skeptik::guiscale::settingsFile ("Konvex").replaceWithText ("not xml");
+        check (skeptik::guiscale::load ("Konvex") == 100.0, "damaged settings file falls back to 100%");
+    }
+
     editor->setVisible (false);
     base.reset();
+    settingsDir.deleteRecursively();
     std::printf (failures == 0 ? "ALL PASS\n" : "FAILURES: %d\n", failures);
     return failures == 0 ? 0 : 1;
 }
