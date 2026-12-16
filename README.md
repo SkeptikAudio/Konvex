@@ -3,6 +3,8 @@
 **Free, open source harmonic exciter/waveshaper by Skeptik Audio.**
 Makes your sounds louder and fuller by introducing harmonics, while staying transparent: it reshapes the waveform by adding density.
 
+Made by [Skeptik Audio](https://www.skeptikaudio.com), the hard-dance brand of producer Pittboy. Watch the demo and find free hardstyle kick packs on the [Konvex page](https://www.skeptikaudio.com/plugins/konvex).
+
 ![Konvex](Artwork/Konvex-hires-screenshot.png)
 
 - **Effect** – how much of the shaped signal you hear
