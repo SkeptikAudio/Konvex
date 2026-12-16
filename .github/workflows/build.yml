@@ -106,6 +106,8 @@ jobs:
 
       - name: Upload pluginval logs
         if: always()
+        # Optional logs: a GitHub storage glitch here must not block the packages.
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: Konvex-macOS-pluginval-logs
